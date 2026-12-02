@@ -1,9 +1,49 @@
 let products = [];
 let cart = [];
 
-// Hiển thị danh sách sản phẩm
+// Biểu tượng tạm cho khung ảnh (theo category_id), sau này có ảnh thật thì dùng product.image
+const categoryInfo = {
+    1: { name: 'Chuột', icon: '🖱️' },
+    2: { name: 'Bàn phím', icon: '⌨️' },
+    3: { name: 'Tai nghe', icon: '🎧' },
+    4: { name: 'USB', icon: '💾' }
+};
+
+function formatPrice(value) {
+    return Number(value).toLocaleString('vi-VN') + 'đ';
+}
+
+// Trả về nội dung khung ảnh: ảnh thật nếu có, không thì icon
+function productImage(product) {
+    if (product.image_url) {
+        return `<img src="${product.image_url}" alt="${product.name}">`;
+    }
+    const info = categoryInfo[product.category_id];
+    return info ? info.icon : '📦';
+}
+
+// Thông báo nhỏ ở cuối màn hình
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    if (!toast) {
+        return;
+    }
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+
+// =========================
+// HIỂN THỊ DANH SÁCH SẢN PHẨM
+// =========================
+
 function displayProducts(productList) {
     const productContainer = document.getElementById('product-list');
+
+    if (!productContainer) {
+        return;
+    }
 
     productContainer.innerHTML = '';
 
@@ -13,48 +53,68 @@ function displayProducts(productList) {
     }
 
     productList.forEach(product => {
+        const info = categoryInfo[product.category_id];
+        const lowStock = product.stock <= 5;
+
         productContainer.innerHTML += `
             <div class="product">
-                <h3>${product.name}</h3>
+                <div class="product-img" onclick="showProductDetail(${product.id})">
+                    ${productImage(product)}
+                </div>
 
-                <button onclick="showProductDetail(${product.id})">
-                    Xem chi tiết
-                </button>
+                <div class="product-body">
+                    ${info ? `<span class="tag">${info.name}</span>` : ''}
+                    <h3>${product.name}</h3>
+                    <p class="desc">${product.description}</p>
+                    <div class="price">${formatPrice(product.price)}</div>
+                    <p class="stock ${lowStock ? 'low' : ''}">Còn lại: ${product.stock}</p>
 
-                <p>${product.description}</p>
-
-                <p>
-                    Giá:
-                    ${Number(product.price).toLocaleString('vi-VN')}đ
-                </p>
-
-                <p>Còn lại: ${product.stock}</p>
-
-                <button onclick="addToCart(${product.id})">
-                    Thêm vào giỏ hàng
-                </button>
+                    <div class="actions">
+                        <button class="btn btn-outline" onclick="showProductDetail(${product.id})">
+                            Xem chi tiết
+                        </button>
+                        <button class="btn" onclick="addToCart(${product.id})">
+                            Thêm vào giỏ
+                        </button>
+                    </div>
+                </div>
             </div>
         `;
     });
 }
 
-// Lấy danh sách sản phẩm
-fetch('/api/products')
-    .then(response => response.json())
-    .then(data => {
-        products = data;
 
-        displayProducts(products);
-    })
-    .catch(error => {
-        console.error('Lỗi khi lấy sản phẩm:', error);
-    });
+// =========================
+// LẤY DANH SÁCH SẢN PHẨM
+// =========================
 
-// Tìm kiếm sản phẩm
+const productContainer = document.getElementById('product-list');
+
+if (productContainer) {
+    fetch('/api/products')
+        .then(response => response.json())
+        .then(data => {
+            products = data;
+            displayProducts(products);
+        })
+        .catch(error => {
+            console.error('Lỗi khi lấy sản phẩm:', error);
+        });
+}
+
+
+// =========================
+// TÌM KIẾM + LỌC SẢN PHẨM
+// =========================
+
 const searchInput = document.getElementById('search-input');
 const categoryFilter = document.getElementById('category-filter');
 
 function filterProducts() {
+    if (!searchInput || !categoryFilter) {
+        return;
+    }
+
     const keyword = searchInput.value.toLowerCase();
     const category = categoryFilter.value;
 
@@ -71,11 +131,19 @@ function filterProducts() {
     displayProducts(filteredProducts);
 }
 
-searchInput.addEventListener('input', filterProducts);
+if (searchInput) {
+    searchInput.addEventListener('input', filterProducts);
+}
 
-categoryFilter.addEventListener('change', filterProducts);
+if (categoryFilter) {
+    categoryFilter.addEventListener('change', filterProducts);
+}
 
-// Hiển thị chi tiết sản phẩm
+
+// =========================
+// HIỂN THỊ CHI TIẾT SẢN PHẨM
+// =========================
+
 function showProductDetail(productId) {
     const product = products.find(item => item.id === productId);
 
@@ -85,25 +153,27 @@ function showProductDetail(productId) {
 
     const detail = document.getElementById('product-detail');
 
+    if (!detail) {
+        return;
+    }
+
+    const info = categoryInfo[product.category_id];
+
     detail.innerHTML = `
         <div class="product-detail">
-            <h2>${product.name}</h2>
+            <div class="product-img">${productImage(product)}</div>
 
-            <p>${product.description}</p>
+            <div>
+                ${info ? `<span class="tag">${info.name}</span>` : ''}
+                <h2>${product.name}</h2>
+                <p>${product.description}</p>
+                <div class="price">${formatPrice(product.price)}</div>
+                <p class="stock">Số lượng còn lại: ${product.stock}</p>
 
-            <p>
-                Giá:
-                ${Number(product.price).toLocaleString('vi-VN')}đ
-            </p>
-
-            <p>
-                Số lượng còn lại:
-                ${product.stock}
-            </p>
-
-            <button onclick="addToCart(${product.id})">
-                Thêm vào giỏ hàng
-            </button>
+                <button class="btn" onclick="addToCart(${product.id})">
+                    Thêm vào giỏ hàng
+                </button>
+            </div>
         </div>
     `;
 
@@ -112,7 +182,11 @@ function showProductDetail(productId) {
     });
 }
 
-// Thêm sản phẩm vào giỏ hàng
+
+// =========================
+// THÊM SẢN PHẨM VÀO GIỎ
+// =========================
+
 function addToCart(productId) {
     const product = products.find(item => item.id === productId);
 
@@ -134,9 +208,14 @@ function addToCart(productId) {
     }
 
     displayCart();
+    showToast('Đã thêm vào giỏ hàng');
 }
 
-// Tăng số lượng
+
+// =========================
+// TĂNG / GIẢM / XÓA
+// =========================
+
 function increaseQuantity(productId) {
     const item = cart.find(item => item.id === productId);
 
@@ -146,7 +225,6 @@ function increaseQuantity(productId) {
     }
 }
 
-// Giảm số lượng
 function decreaseQuantity(productId) {
     const item = cart.find(item => item.id === productId);
 
@@ -156,16 +234,31 @@ function decreaseQuantity(productId) {
     }
 }
 
-// Xóa sản phẩm khỏi giỏ
 function removeFromCart(productId) {
     cart = cart.filter(item => item.id !== productId);
 
     displayCart();
 }
 
-// Hiển thị giỏ hàng
+
+// =========================
+// HIỂN THỊ GIỎ HÀNG
+// =========================
+
 function displayCart() {
+    // Cập nhật số lượng trên menu
+    const cartCount = document.getElementById('cart-count');
+
+    if (cartCount) {
+        cartCount.textContent =
+            cart.reduce((sum, item) => sum + item.quantity, 0);
+    }
+
     const cartSection = document.getElementById('cart');
+
+    if (!cartSection) {
+        return;
+    }
 
     if (cart.length === 0) {
         cartSection.innerHTML = `
@@ -177,9 +270,7 @@ function displayCart() {
 
     let total = 0;
 
-    let html = `
-        <h2>Giỏ hàng</h2>
-    `;
+    let html = `<h2>Giỏ hàng</h2>`;
 
     cart.forEach(item => {
         const itemTotal = item.price * item.quantity;
@@ -188,29 +279,20 @@ function displayCart() {
 
         html += `
             <div class="cart-item">
-                <h3>${item.name}</h3>
+                <div>
+                    <h3>${item.name}</h3>
+                    <p>Giá: ${formatPrice(item.price)}</p>
+                </div>
 
-                <p>
-                    Giá:
-                    ${item.price.toLocaleString('vi-VN')}đ
-                </p>
+                <div class="qty">
+                    <button onclick="decreaseQuantity(${item.id})">-</button>
+                    <span>${item.quantity}</span>
+                    <button onclick="increaseQuantity(${item.id})">+</button>
+                </div>
 
-                <button onclick="decreaseQuantity(${item.id})">
-                    -
-                </button>
+                <p class="total">${formatPrice(itemTotal)}</p>
 
-                <span>${item.quantity}</span>
-
-                <button onclick="increaseQuantity(${item.id})">
-                    +
-                </button>
-
-                <p>
-                    Thành tiền:
-                    ${itemTotal.toLocaleString('vi-VN')}đ
-                </p>
-
-                <button onclick="removeFromCart(${item.id})">
+                <button class="btn-remove" onclick="removeFromCart(${item.id})">
                     Xóa
                 </button>
             </div>
@@ -218,124 +300,170 @@ function displayCart() {
     });
 
     html += `
-        <h3>
-            Tổng tiền:
-            ${total.toLocaleString('vi-VN')}đ
-        </h3>
+        <div class="cart-summary">
+            <h3>Tổng tiền: <span>${formatPrice(total)}</span></h3>
 
-        <button onclick="showOrderForm()">
-            Đặt hàng
-        </button>
+            <button class="btn" onclick="showOrderForm()">
+                Đặt hàng
+            </button>
+        </div>
     `;
 
     cartSection.innerHTML = html;
 }
 
-// Hiển thị form đặt hàng
+
+// =========================
+// HIỂN THỊ FORM ĐẶT HÀNG
+// =========================
+
 function showOrderForm() {
     const cartSection = document.getElementById('cart');
+
+    // Không tạo form lần thứ hai nếu đã có
+    if (!cartSection || document.getElementById('order-form')) {
+        return;
+    }
 
     cartSection.innerHTML += `
         <div id="order-form">
             <h3>Thông tin đặt hàng</h3>
 
-            <input
-                type="text"
-                id="order-phone"
-                placeholder="Số điện thoại"
-            >
+            <input type="text" id="order-phone" placeholder="Số điện thoại">
 
-            <input
-                type="text"
-                id="order-address"
-                placeholder="Địa chỉ nhận hàng"
-            >
+            <input type="text" id="order-address" placeholder="Địa chỉ nhận hàng">
 
-            <button onclick="placeOrder()">
+            <button class="btn" onclick="placeOrder()">
                 Xác nhận đặt hàng
             </button>
         </div>
     `;
+
+    document.getElementById('order-form').scrollIntoView({
+        behavior: 'smooth'
+    });
 }
 
-// Đăng ký tài khoản
-document.getElementById('register-form').addEventListener('submit', function (event) {
-    event.preventDefault();
 
-    const fullName = document.getElementById('full-name').value;
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const phone = document.getElementById('phone').value;
-    const address = document.getElementById('address').value;
+// =========================
+// ĐĂNG KÝ TÀI KHOẢN
+// =========================
 
-    fetch('/api/register', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            full_name: fullName,
-            email: email,
-            password: password,
-            phone: phone,
-            address: address
+const registerForm = document.getElementById('register-form');
+
+if (registerForm) {
+
+    registerForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const fullName = document.getElementById('full-name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const phone = document.getElementById('phone').value;
+        const address = document.getElementById('address').value;
+
+        fetch('/api/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                full_name: fullName,
+                email: email,
+                password: password,
+                phone: phone,
+                address: address
+            })
         })
-    })
-        .then(response => response.json())
-        .then(data => {
-            const message = document.getElementById('register-message');
+            .then(response => response.json())
+            .then(data => {
 
-            message.textContent = data.message;
+                const message = document.getElementById('register-message');
 
-            if (data.success) {
-                document.getElementById('register-form').reset();
-            }
+                if (message) {
+                    message.textContent = data.message;
+                }
+
+                if (data.success) {
+
+                    registerForm.reset();
+
+                    alert('Đăng ký tài khoản thành công!');
+
+                    window.location.href = 'login.html';
+                }
+            })
+            .catch(error => {
+                console.error('Lỗi đăng ký:', error);
+            });
+    });
+}
+
+
+// =========================
+// ĐĂNG NHẬP
+// =========================
+
+const loginForm = document.getElementById('login-form');
+
+if (loginForm) {
+
+    loginForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+
+        fetch('/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
         })
-        .catch(error => {
-            console.error('Lỗi đăng ký:', error);
-        });
-});
+            .then(response => response.json())
+            .then(data => {
 
-// Đăng nhập
-document.getElementById('login-form').addEventListener('submit', function (event) {
-    event.preventDefault();
+                const message = document.getElementById('login-message');
 
-    const email = document.getElementById('login-email').value;
-    const password = document.getElementById('login-password').value;
+                if (message) {
+                    message.textContent = data.message;
+                }
 
-    fetch('/api/login', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            email: email,
-            password: password
-        })
-    })
-        .then(response => response.json())
-        .then(data => {
-            const message = document.getElementById('login-message');
+                if (data.success) {
 
-            message.textContent = data.message;
+                    localStorage.setItem('user', JSON.stringify(data.user));
 
-            if (data.success) {
-                localStorage.setItem('user', JSON.stringify(data.user));
+                    alert('Đăng nhập thành công!');
 
-                alert('Đăng nhập thành công!');
+                    window.location.href = 'index.html';
+                }
+            })
+            .catch(error => {
+                console.error('Lỗi đăng nhập:', error);
+            });
+    });
+}
 
-                console.log('Người dùng đăng nhập:', data.user);
-            }
-        })
-        .catch(error => {
-            console.error('Lỗi đăng nhập:', error);
-        });
-});
 
-// Đặt hàng
+// =========================
+// ĐẶT HÀNG
+// =========================
+
 function placeOrder() {
-    const phone = document.getElementById('order-phone').value;
-    const address = document.getElementById('order-address').value;
+
+    const phoneInput = document.getElementById('order-phone');
+    const addressInput = document.getElementById('order-address');
+
+    if (!phoneInput || !addressInput) {
+        return;
+    }
+
+    const phone = phoneInput.value;
+    const address = addressInput.value;
 
     if (!phone || !address) {
         alert('Vui lòng nhập số điện thoại và địa chỉ nhận hàng.');
@@ -363,23 +491,76 @@ function placeOrder() {
     })
         .then(response => response.json())
         .then(data => {
+
             if (data.success) {
-                alert(
-                    data.message +
-                    ' Mã đơn hàng: ' +
-                    data.order_id
-                );
+
+                alert(data.message + ' Mã đơn hàng: ' + data.order_id);
 
                 cart = [];
 
                 displayCart();
+
             } else {
+
                 alert(data.message);
             }
         })
         .catch(error => {
+
             console.error('Lỗi đặt hàng:', error);
 
             alert('Không thể kết nối đến máy chủ.');
         });
 }
+
+
+// =========================
+// HIỂN THỊ TRẠNG THÁI TÀI KHOẢN
+// =========================
+
+function updateAccountMenu() {
+
+    const accountMenu = document.getElementById('account-menu');
+
+    if (!accountMenu) {
+        return;
+    }
+
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    if (user) {
+
+        accountMenu.innerHTML = `
+            <a href="#" onclick="logout(); return false;">
+                👤 ${user.full_name} (Đăng xuất)
+            </a>
+        `;
+
+    } else {
+
+        accountMenu.innerHTML = `
+            <a href="login.html">Đăng nhập</a>
+        `;
+    }
+}
+
+
+// =========================
+// ĐĂNG XUẤT
+// =========================
+
+function logout() {
+
+    localStorage.removeItem('user');
+
+    alert('Đã đăng xuất tài khoản.');
+
+    updateAccountMenu();
+}
+
+
+// =========================
+// KIỂM TRA TÀI KHOẢN KHI MỞ TRANG
+// =========================
+
+updateAccountMenu();
