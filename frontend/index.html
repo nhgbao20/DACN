@@ -26,35 +26,57 @@
         </span>
     </nav>
 
-    <main>
+    <section id="products">
+        <h2>Danh sách sản phẩm</h2>
 
-        <section id="products">
-            <h2>Danh sách sản phẩm</h2>
+        <div class="toolbar">
+            <input type="text" id="search-input" placeholder="🔍 Tìm kiếm sản phẩm...">
+            <select id="category-filter">
+                <option value="all">Tất cả sản phẩm</option>
+                <option value="1">Chuột</option>
+                <option value="2">Bàn phím</option>
+                <option value="3">Tai nghe</option>
+                <option value="4">USB</option>
+            </select>
+        </div>
 
-            <div class="toolbar">
-                <input type="text" id="search-input" placeholder="🔍 Tìm kiếm sản phẩm...">
-                <select id="category-filter">
-                    <option value="all">Tất cả sản phẩm</option>
-                    <option value="1">Chuột</option>
-                    <option value="2">Bàn phím</option>
-                    <option value="3">Tai nghe</option>
-                    <option value="4">USB</option>
-                </select>
-            </div>
+        <div id="product-list"></div>
+        <div id="product-detail"></div>
+    </section>
 
-            <div id="product-list"></div>
-            <div id="product-detail"></div>
-        </section>
-
-        <section id="cart">
-            <h2>Giỏ hàng</h2>
-            <p>Giỏ hàng của bạn đang trống.</p>
-        </section>
+    <section id="cart">
+        <h2>Giỏ hàng</h2>
+        <p>Giỏ hàng của bạn đang trống.</p>
+    </section>
 
     </main>
 
     <footer>
-        <p>© 2026 - Website bán phụ kiện máy tính</p>
+        <div class="footer-grid">
+            <div>
+                <h4>🖱️ Phụ Kiện Máy Tính</h4>
+                <p>Chuyên cung cấp chuột, bàn phím, tai nghe, USB chính hãng với giá tốt.</p>
+            </div>
+
+            <div>
+                <h4>Liên kết nhanh</h4>
+                <a href="index.html">Trang chủ</a>
+                <a href="#products">Sản phẩm</a>
+                <a href="#cart">Giỏ hàng</a>
+                <a href="login.html">Đăng nhập</a>
+            </div>
+
+            <div>
+                <h4>Liên hệ</h4>
+                <p>📍 Địa chỉ cửa hàng của bạn</p>
+                <p>📞 0123 456 789</p>
+                <p>✉️ support@phukien.vn</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            © 2026 - Website bán phụ kiện máy tính
+        </div>
     </footer>
 
     <div id="toast"></div>
