@@ -2,6 +2,88 @@
 
 Ứng dụng web bán phụ kiện máy tính (chuột, bàn phím, tai nghe, USB) xây dựng theo mô hình Full-stack cơ bản sử dụng **Node.js**, **Express**, **MySQL** và **HTML/CSS/JavaScript thuần**.
 
+## Hướng dẫn cài đặt và chạy dự án (từng bước)
+
+Làm đúng đủ 4 bước bên dưới để website hiển thị đầy đủ danh sách sản phẩm.
+
+### Bước 1: Yêu cầu môi trường & cài đặt thư viện
+
+Cần cài sẵn [Node.js](https://nodejs.org/) (phiên bản 18 trở lên) và [MySQL Server](https://dev.mysql.com/downloads/) (hoặc XAMPP/MySQL Workbench).
+
+Mở Terminal trong thư mục dự án và cài đặt thư viện:
+
+```bash
+npm install
+```
+
+### Bước 2: Khởi tạo cơ sở dữ liệu MySQL
+
+Mở **MySQL Workbench**, **phpMyAdmin** hoặc **MySQL CLI**, sau đó chạy lần lượt theo đúng thứ tự:
+
+1. **Tạo database `phukienmaytinh`**:
+
+```sql
+CREATE DATABASE IF NOT EXISTS phukienmaytinh
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+```
+
+2. **Tạo các bảng**: Mở và chạy toàn bộ nội dung tệp `database/schema.sql`.
+3. **Thêm 4 danh mục sản phẩm** *(bắt buộc chạy trước `seed.sql` để không bị lỗi khóa ngoại)*:
+
+```sql
+USE phukienmaytinh;
+
+INSERT INTO categories (id, name, description) VALUES
+(1, 'Chuột', 'Chuột văn phòng và chuột gaming'),
+(2, 'Bàn phím', 'Bàn phím cơ và bàn phím không dây'),
+(3, 'Tai nghe', 'Tai nghe Bluetooth và tai nghe gaming'),
+(4, 'USB', 'USB lưu trữ dữ liệu tốc độ cao');
+```
+
+4. **Thêm 8 sản phẩm mẫu**: Mở và chạy toàn bộ nội dung tệp `database/seed.sql`.
+
+### Bước 3: Cấu hình mật khẩu MySQL
+
+Mở tệp `backend/db.js` và sửa `user` / `password` cho khớp với MySQL trên máy của bạn:
+
+```js
+const connection = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: 'MAT_KHAU_MYSQL_CUA_BAN', // Để '' nếu dùng XAMPP mặc định
+    database: 'phukienmaytinh'
+});
+```
+
+### Bước 4: Khởi động server và mở trình duyệt
+
+Chạy lệnh sau tại thư mục gốc của dự án:
+
+```bash
+node backend/server.js
+```
+
+Nếu Terminal hiện đủ 2 dòng sau là đã chạy thành công:
+
+```text
+Server đang chạy tại http://localhost:3000
+Kết nối MySQL thành công!
+```
+
+Mở trình duyệt và truy cập: **`http://localhost:3000`**
+
+> **Lưu ý quan trọng**: Không bấm đúp mở trực tiếp tệp `frontend/index.html` vì trình duyệt sẽ không gọi được API `/api/products` để tải danh sách sản phẩm.
+
+## Khắc phục lỗi không hiện sản phẩm
+
+Nếu mở trang web nhưng danh sách sản phẩm bị trống, hãy kiểm tra nhanh 4 điểm sau:
+
+1. **Kiểm tra địa chỉ trên trình duyệt**: Phải là `http://localhost:3000`, không phải `file:///.../frontend/index.html`.
+2. **Kiểm tra Terminal chạy `node backend/server.js`**: Nếu báo `Kết nối MySQL thất bại`, hãy kiểm tra lại dịch vụ MySQL đã bật chưa và mật khẩu trong `backend/db.js` đã đúng chưa.
+3. **Kiểm tra dữ liệu trong bảng `products`**: Chạy `SELECT * FROM phukienmaytinh.products;` trong MySQL. Nếu bảng trống, hãy chạy lại Bước 2 (nhớ chèn bảng `categories` trước rồi mới chạy `database/seed.sql`).
+4. **Kiểm tra trực tiếp API**: Mở `http://localhost:3000/api/products` trên trình duyệt — nếu thấy dữ liệu JSON danh sách 8 sản phẩm nghĩa là backend và database đã hoạt động bình thường.
+
 ## Tính năng chính
 
 - **Danh sách & chi tiết sản phẩm**: Hiển thị sản phẩm theo lưới responsive kèm giá, tồn kho và mô tả chi tiết.
@@ -35,39 +117,6 @@ DACN/
 │   └── style.css          # Định kiểu giao diện responsive
 └── package.json
 ```
-
-## Hướng dẫn cài đặt và chạy dự án
-
-### 1. Yêu cầu môi trường
-
-- [Node.js](https://nodejs.org/) (phiên bản 18 trở lên)
-- [MySQL Server](https://dev.mysql.com/downloads/)
-
-### 2. Cài đặt thư viện
-
-```bash
-npm install
-```
-
-### 3. Khởi tạo cơ sở dữ liệu
-
-1. Tạo database mới trong MySQL:
-
-```sql
-CREATE DATABASE IF NOT EXISTS phukienmaytinh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-2. Chạy tệp `database/schema.sql` để tạo các bảng (`users`, `categories`, `products`, `orders`, `order_items`).
-3. Thêm dữ liệu cho bảng `categories` (ID `1` đến `4` tương ứng: Chuột, Bàn phím, Tai nghe, USB), sau đó chạy `database/seed.sql` để thêm 8 sản phẩm mẫu.
-4. Cập nhật thông tin kết nối MySQL (`host`, `user`, `password`, `database`) trong tệp `backend/db.js`.
-
-### 4. Khởi động máy chủ
-
-```bash
-node backend/server.js
-```
-
-Sau khi chạy thành công, mở trình duyệt và truy cập: `http://localhost:3000`
 
 ## Danh sách API
 
