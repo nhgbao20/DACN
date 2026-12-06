@@ -1,5 +1,8 @@
-
+CREATE DATABASE IF NOT EXISTS phukienmaytinh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE phukienmaytinh;
+
+-- Các bảng bên dưới của bạn giữ nguyên...
+
 
 -- Tao bang tai khoan khach hang
 CREATE TABLE IF NOT EXISTS users (

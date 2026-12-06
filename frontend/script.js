@@ -1,5 +1,17 @@
 let products = [];
-let cart = [];
+let cart = loadCart();
+
+function loadCart() {
+    try {
+        return JSON.parse(localStorage.getItem('cart')) || [];
+    } catch {
+        return [];
+    }
+}
+
+function saveCart() {
+    localStorage.setItem('cart', JSON.stringify(cart));
+}
 
 // Biểu tượng tạm cho khung ảnh (theo category_id), sau này có ảnh thật thì dùng product.image
 const categoryInfo = {
@@ -108,6 +120,7 @@ if (productContainer) {
 // =========================
 
 const searchInput = document.getElementById('search-input');
+const clearSearchBtn = document.getElementById('clear-search');
 const categoryFilter = document.getElementById('category-filter');
 
 function filterProducts() {
@@ -133,6 +146,14 @@ function filterProducts() {
 
 if (searchInput) {
     searchInput.addEventListener('input', filterProducts);
+}
+
+if (clearSearchBtn) {
+    clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        filterProducts();
+        searchInput.focus();
+    });
 }
 
 if (categoryFilter) {
@@ -228,9 +249,15 @@ function increaseQuantity(productId) {
 function decreaseQuantity(productId) {
     const item = cart.find(item => item.id === productId);
 
-    if (item && item.quantity > 1) {
+    if (!item) {
+        return;
+    }
+
+    if (item.quantity > 1) {
         item.quantity--;
         displayCart();
+    } else {
+        removeFromCart(productId);
     }
 }
 
@@ -246,6 +273,8 @@ function removeFromCart(productId) {
 // =========================
 
 function displayCart() {
+    saveCart();
+
     // Cập nhật số lượng trên menu
     const cartCount = document.getElementById('cart-count');
 
@@ -564,3 +593,4 @@ function logout() {
 // =========================
 
 updateAccountMenu();
+displayCart();

@@ -1,6 +1,18 @@
 USE phukienmaytinh;
 SET NAMES utf8mb4;
 
+USE phukienmaytinh;
+SET NAMES utf8mb4;
+
+-- Thêm 4 danh mục để tránh lỗi khóa ngoại khi chạy file độc lập
+INSERT IGNORE INTO categories (id, name, description) VALUES
+(1, 'Chuột', 'Chuột văn phòng và chuột gaming'),
+(2, 'Bàn phím', 'Bàn phím cơ và bàn phím không dây'),
+(3, 'Tai nghe', 'Tai nghe chụp tai có dây và Bluetooth'),
+(4, 'USB', 'USB lưu trữ dữ liệu tốc độ cao');
+
+-- Đoạn INSERT/UPDATE products và ảnh của bạn giữ nguyên bên dưới...
+
 -- Sản phẩm mẫu (chưa có ảnh nên image_url để trống)
 INSERT INTO products (category_id, name, description, price, stock) VALUES
 (1, 'Chuột không dây Logitech M331', 'Chuột im lặng, kết nối 2.4GHz, pin 24 tháng.', 350000, 25),
