@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS phukienmaytinh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS phukienmaytinh
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
 USE phukienmaytinh;
-
--- Các bảng bên dưới của bạn giữ nguyên...
-
 
 -- Tao bang tai khoan khach hang
 CREATE TABLE IF NOT EXISTS users (
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS products (
     name VARCHAR(200) NOT NULL,
     description TEXT,
     price DECIMAL(12, 2) NOT NULL,
-    stock INT NOT NULL DEFAULT 0,
+    stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
     image_url VARCHAR(500),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS order_items (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
     product_id INT NOT NULL,
-    quantity INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
     unit_price DECIMAL(12, 2) NOT NULL,
-    FOREIGN KEY (order_id) REFERENCES orders(id),
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id)
 );

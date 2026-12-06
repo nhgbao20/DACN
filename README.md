@@ -1,6 +1,6 @@
 # Website Bán Phụ Kiện Máy Tính
 
-Ứng dụng web bán phụ kiện máy tính (chuột, bàn phím, tai nghe, USB) xây dựng theo mô hình Full-stack cơ bản sử dụng **Node.js**, **Express**, **MySQL** và **HTML/CSS/JavaScript thuần**.
+Ứng dụng web bán phụ kiện máy tính trực tuyến (chuột, bàn phím, tai nghe, USB) xây dựng theo mô hình Full-stack sử dụng **Node.js**, **Express.js**, **MySQL** và **HTML/CSS/JavaScript thuần**.
 
 ## Hướng dẫn cài đặt và chạy dự án (từng bước)
 
@@ -10,7 +10,7 @@ Làm đúng đủ 4 bước bên dưới để website hiển thị đầy đủ
 
 Cần cài sẵn [Node.js](https://nodejs.org/) (phiên bản 18 trở lên) và [MySQL Server](https://dev.mysql.com/downloads/) (hoặc XAMPP/MySQL Workbench).
 
-Mở Terminal trong thư mục dự án và cài đặt thư viện:
+Mở Terminal tại thư mục dự án và cài đặt thư viện:
 
 ```bash
 npm install
@@ -18,83 +18,86 @@ npm install
 
 ### Bước 2: Khởi tạo cơ sở dữ liệu MySQL
 
-Mở **MySQL Workbench**, **phpMyAdmin** hoặc **MySQL CLI**, sau đó chạy lần lượt theo đúng thứ tự:
+Mở **MySQL Workbench**, **phpMyAdmin** hoặc **MySQL CLI** và chạy lần lượt 2 tệp SQL theo đúng thứ tự:
 
-1. **Tạo database `phukienmaytinh`**:
+1. Chạy `database/schema.sql` — tự động tạo database `phukienmaytinh` và 5 bảng (`users`, `categories`, `products`, `orders`, `order_items`).
+2. Chạy `database/seed.sql` — tự động chèn 4 danh mục sản phẩm (`Chuột`, `Bàn phím`, `Tai nghe`, `USB`) và 8 sản phẩm mẫu kèm đường dẫn ảnh.
 
-```sql
-CREATE DATABASE IF NOT EXISTS phukienmaytinh
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
+Hoặc chạy nhanh bằng dòng lệnh MySQL:
+
+```bash
+mysql -u root -p < database/schema.sql
+mysql -u root -p < database/seed.sql
 ```
 
-2. **Tạo các bảng**: Mở và chạy toàn bộ nội dung tệp `database/schema.sql`.
-3. **Thêm 4 danh mục sản phẩm** *(bắt buộc chạy trước `seed.sql` để không bị lỗi khóa ngoại)*:
+### Bước 3: Cấu hình biến môi trường (`.env`)
 
-```sql
-USE phukienmaytinh;
+Tạo tệp `.env` ở thư mục gốc bằng cách sao chép từ `.env.example`:
 
-INSERT INTO categories (id, name, description) VALUES
-(1, 'Chuột', 'Chuột văn phòng và chuột gaming'),
-(2, 'Bàn phím', 'Bàn phím cơ và bàn phím không dây'),
-(3, 'Tai nghe', 'Tai nghe Bluetooth và tai nghe gaming'),
-(4, 'USB', 'USB lưu trữ dữ liệu tốc độ cao');
+```bash
+cp .env.example .env
 ```
 
-4. **Thêm 8 sản phẩm mẫu**: Mở và chạy toàn bộ nội dung tệp `database/seed.sql`.
+Mở tệp `.env` và điền thông tin MySQL trên máy của bạn (khuyến nghị tạo tài khoản database riêng thay vì dùng `root` khi triển khai):
 
-### Bước 3: Cấu hình mật khẩu MySQL
-
-Mở tệp `backend/db.js` và sửa `user` / `password` cho khớp với MySQL trên máy của bạn:
-
-```js
-const connection = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: 'MAT_KHAU_MYSQL_CUA_BAN', // Để '' nếu dùng XAMPP mặc định
-    database: 'phukienmaytinh'
-});
+```env
+PORT=3000
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=MAT_KHAU_MYSQL_CUA_BAN
+DB_NAME=phukienmaytinh
+SESSION_SECRET=chuoi_bi_mat_ngau_nhien_dai
 ```
+
+*(Nếu dùng XAMPP mặc định không có mật khẩu, để `DB_PASSWORD=` trống.)*
 
 ### Bước 4: Khởi động server và mở trình duyệt
 
-Chạy lệnh sau tại thư mục gốc của dự án:
+Chạy lệnh sau tại thư mục gốc:
 
 ```bash
-node backend/server.js
+npm start
 ```
 
-Nếu Terminal hiện đủ 2 dòng sau là đã chạy thành công:
+Khi Terminal hiển thị đủ 2 dòng sau là đã chạy thành công:
 
 ```text
-Server đang chạy tại http://localhost:3000
 Kết nối MySQL thành công!
+Server đang chạy tại http://localhost:3000
 ```
 
 Mở trình duyệt và truy cập: **`http://localhost:3000`**
 
 > **Lưu ý quan trọng**: Không bấm đúp mở trực tiếp tệp `frontend/index.html` vì trình duyệt sẽ không gọi được API `/api/products` để tải danh sách sản phẩm.
 
+## Kiểm thử nhanh các ca chính
+
+Khi server đang chạy tại `http://localhost:3000`, có thể kiểm tra nhanh các ca quan trọng:
+
+- **Đăng ký trùng email**: Đăng ký 2 lần cùng 1 email sẽ trả về mã `409`.
+- **Đặt hàng khi chưa đăng nhập**: Gửi `POST /api/orders` không có cookie session sẽ trả về mã `401`.
+- **Đặt vượt tồn kho**: Đặt số lượng lớn hơn cột `stock` trong bảng `products` sẽ trả về mã `400` và không làm thay đổi tồn kho.
+- **Đặt hàng hợp lệ**: Backend tự tính `total_amount` từ giá trong MySQL, tạo `orders` + `order_items` và trừ `stock` trong cùng một transaction.
+
 ## Khắc phục lỗi không hiện sản phẩm
 
-Nếu mở trang web nhưng danh sách sản phẩm bị trống, hãy kiểm tra nhanh 4 điểm sau:
-
-1. **Kiểm tra địa chỉ trên trình duyệt**: Phải là `http://localhost:3000`, không phải `file:///.../frontend/index.html`.
-2. **Kiểm tra Terminal chạy `node backend/server.js`**: Nếu báo `Kết nối MySQL thất bại`, hãy kiểm tra lại dịch vụ MySQL đã bật chưa và mật khẩu trong `backend/db.js` đã đúng chưa.
-3. **Kiểm tra dữ liệu trong bảng `products`**: Chạy `SELECT * FROM phukienmaytinh.products;` trong MySQL. Nếu bảng trống, hãy chạy lại Bước 2 (nhớ chèn bảng `categories` trước rồi mới chạy `database/seed.sql`).
-4. **Kiểm tra trực tiếp API**: Mở `http://localhost:3000/api/products` trên trình duyệt — nếu thấy dữ liệu JSON danh sách 8 sản phẩm nghĩa là backend và database đã hoạt động bình thường.
+1. **Kiểm tra địa chỉ trình duyệt**: Phải là `http://localhost:3000`, không phải `file:///.../frontend/index.html`.
+2. **Kiểm tra kết nối MySQL**: Nếu Terminal báo `Kết nối MySQL thất bại`, kiểm tra dịch vụ MySQL đã bật chưa và `DB_USER` / `DB_PASSWORD` trong `.env` đã đúng chưa.
+3. **Kiểm tra dữ liệu bảng `products`**: Chạy `SELECT * FROM phukienmaytinh.products;`. Nếu bảng trống, chạy lại `database/schema.sql` rồi `database/seed.sql`.
+4. **Kiểm tra trực tiếp API**: Mở `http://localhost:3000/api/products` trên trình duyệt — nếu hiện JSON danh sách sản phẩm nghĩa là backend và database đã hoạt động bình thường.
 
 ## Tính năng chính
 
-- **Danh sách & chi tiết sản phẩm**: Hiển thị sản phẩm theo lưới responsive kèm giá, tồn kho và mô tả chi tiết.
-- **Tìm kiếm & lọc danh mục**: Tìm kiếm sản phẩm theo từ khóa (có nút **×** xóa nhanh) và lọc theo 4 danh mục: Chuột, Bàn phím, Tai nghe, USB.
-- **Giỏ hàng**: Thêm sản phẩm, tăng/giảm số lượng (giảm từ `1` sẽ tự động xóa khỏi giỏ), xóa sản phẩm và tự động lưu vào `localStorage` để giữ nguyên khi tải lại trang.
-- **Tài khoản khách hàng**: Đăng ký, đăng nhập và đăng xuất (lưu trạng thái đăng nhập bằng `localStorage`).
-- **Đặt hàng**: Nhập số điện thoại, địa chỉ nhận hàng và lưu đơn hàng cùng chi tiết sản phẩm vào MySQL.
+- **Danh sách & chi tiết sản phẩm**: Hiển thị sản phẩm theo lưới responsive kèm hình ảnh, giá, tồn kho và mô tả chi tiết (render an toàn bằng `textContent` chống XSS).
+- **Tìm kiếm & lọc danh mục**: Tìm kiếm theo tên sản phẩm (kèm nút **×** xóa nhanh từ khóa) và lọc theo loại sản phẩm (Chuột, Bàn phím, Tai nghe, USB).
+- **Giỏ hàng**: Thêm sản phẩm, tăng/giảm số lượng (giảm từ `1` sẽ tự động xóa khỏi giỏ), xóa sản phẩm, giới hạn theo tồn kho và tự động lưu bằng `localStorage` để giữ nguyên khi tải lại trang.
+- **Đăng ký & đăng nhập**: Băm mật khẩu bằng **Argon2id**, quản lý phiên đăng nhập phía server với cookie **HttpOnly** (`express-session`), không ghi log mật khẩu.
+- **Đặt hàng an toàn**: Lấy tài khoản người mua từ session server, kiểm tra số lượng nguyên dương, đọc giá và khóa tồn kho (`FOR UPDATE`) rồi lưu `orders`, `order_items` và trừ tồn kho trong cùng một MySQL transaction.
 
 ## Công nghệ sử dụng
 
-- **Backend**: Node.js, Express (`^5.3.0`), `mysql2` (`^3.24.6`), `cors` (`^2.8.6`)
+- **Backend**: Node.js, Express (`^5.3.0`), `mysql2` (`^3.24.6`), `argon2` (`^0.41.1`), `express-session` (`^1.19.0`), `dotenv` (`^16.6.1`), `cors` (`^2.8.6`)
 - **Cơ sở dữ liệu**: MySQL
 - **Frontend**: HTML5, CSS3, Vanilla JavaScript
 
@@ -103,18 +106,19 @@ Nếu mở trang web nhưng danh sách sản phẩm bị trống, hãy kiểm tr
 ```text
 DACN/
 ├── backend/
-│   ├── db.js              # Cấu hình kết nối MySQL
-│   └── server.js          # Máy chủ Express và các REST API
+│   ├── db.js              # Kết nối MySQL Pool đọc từ biến môi trường (.env)
+│   └── server.js          # Máy chủ Express, session, Argon2id và REST API
 ├── database/
-│   ├── schema.sql         # Định nghĩa cấu trúc 5 bảng cơ sở dữ liệu
-│   └── seed.sql           # Dữ liệu 8 sản phẩm mẫu
+│   ├── schema.sql         # Tạo database phukienmaytinh và 5 bảng dữ liệu
+│   └── seed.sql           # Dữ liệu mẫu 4 danh mục và 8 sản phẩm kèm ảnh
 ├── frontend/
 │   ├── images/            # Hình ảnh sản phẩm (.png)
 │   ├── index.html         # Trang chủ (sản phẩm & giỏ hàng)
 │   ├── login.html         # Trang đăng nhập
 │   ├── register.html      # Trang đăng ký
-│   ├── script.js          # Logic xử lý phía giao diện
+│   ├── script.js          # Logic giao diện (chống XSS, kiểm tra response.ok)
 │   └── style.css          # Định kiểu giao diện responsive
+├── .env.example           # Mẫu cấu hình biến môi trường
 └── package.json
 ```
 
@@ -123,14 +127,8 @@ DACN/
 | Phương thức | Đường dẫn | Mô tả |
 | :--- | :--- | :--- |
 | `GET` | `/api/products` | Lấy danh sách toàn bộ sản phẩm |
-| `POST` | `/api/register` | Đăng ký tài khoản người dùng mới |
-| `POST` | `/api/login` | Đăng nhập bằng email và mật khẩu |
-| `POST` | `/api/orders` | Tạo đơn hàng mới và lưu chi tiết đơn hàng |
-
-## Cấu trúc cơ sở dữ liệu
-
-- `users`: Lưu thông tin tài khoản khách hàng (`id`, `full_name`, `email`, `password`, `phone`, `address`, `created_at`).
-- `categories`: Danh mục sản phẩm (`id`, `name`, `description`).
-- `products`: Thông tin sản phẩm (`id`, `category_id`, `name`, `description`, `price`, `stock`, `image_url`, `created_at`).
-- `orders`: Thông tin đơn hàng (`id`, `user_id`, `total_amount`, `shipping_address`, `phone`, `status`, `created_at`).
-- `order_items`: Chi tiết từng sản phẩm trong đơn hàng (`id`, `order_id`, `product_id`, `quantity`, `unit_price`).
+| `POST` | `/api/register` | Đăng ký tài khoản mới (băm mật khẩu Argon2id) |
+| `POST` | `/api/login` | Đăng nhập và tạo phiên làm việc (cookie `HttpOnly`) |
+| `GET` | `/api/me` | Lấy thông tin tài khoản từ phiên đăng nhập hiện tại |
+| `POST` | `/api/logout` | Đăng xuất và xóa phiên trên server |
+| `POST` | `/api/orders` | Tạo đơn hàng mới (yêu cầu đăng nhập, chạy trong transaction) |
