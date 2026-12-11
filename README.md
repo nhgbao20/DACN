@@ -20,7 +20,7 @@ npm install
 
 Mở **MySQL Workbench**, **phpMyAdmin** hoặc **MySQL CLI** và chạy lần lượt 2 tệp SQL theo đúng thứ tự:
 
-1. Chạy `database/schema.sql` — tự động tạo database `phukienmaytinh` và 5 bảng (`users`, `categories`, `products`, `orders`, `order_items`).
+1. Chạy `database/schema.sql` — tự động tạo database `phukienmaytinh` và 6 bảng (`users`, `categories`, `products`, `orders`, `order_requests`, `order_items`).
 2. Chạy `database/seed.sql` — tự động chèn 4 danh mục sản phẩm (`Chuột`, `Bàn phím`, `Tai nghe`, `USB`) và 8 sản phẩm mẫu kèm đường dẫn ảnh.
 
 Hoặc chạy nhanh bằng dòng lệnh MySQL:
@@ -109,7 +109,7 @@ DACN/
 │   ├── db.js              # Kết nối MySQL Pool đọc từ biến môi trường (.env)
 │   └── server.js          # Máy chủ Express, session, Argon2id và REST API
 ├── database/
-│   ├── schema.sql         # Tạo database phukienmaytinh và 5 bảng dữ liệu
+│   ├── schema.sql         # Tạo database phukienmaytinh và 6 bảng dữ liệu
 │   └── seed.sql           # Dữ liệu mẫu 4 danh mục và 8 sản phẩm kèm ảnh
 ├── frontend/
 │   ├── images/            # Hình ảnh sản phẩm (.png)
