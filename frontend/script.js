@@ -1,6 +1,8 @@
 let products = [];
 let cart = loadCart();
 let currentUser = null;
+let isOrdering = false;
+let currentOrderRequestId = sessionStorage.getItem('pendingOrderRequestId') || null;
 
 // Biểu tượng tạm cho khung ảnh (theo category_id) khi chưa có ảnh thật
 const categoryInfo = {
@@ -442,20 +444,24 @@ function displayCart() {
     }
 
     const cartSection = document.getElementById('cart');
-    if (!cartSection) {
+    const cartItemsContainer = document.getElementById('cart-items');
+    if (!cartSection || !cartItemsContainer) {
         return;
     }
 
-    cartSection.replaceChildren();
+    // Chỉ làm mới danh sách giỏ hàng, không xóa form giao hàng bên ngoài.
+    cartItemsContainer.replaceChildren();
 
     const heading = document.createElement('h2');
     heading.textContent = 'Giỏ hàng';
-    cartSection.appendChild(heading);
+    cartItemsContainer.appendChild(heading);
 
     if (cart.length === 0) {
+        const orderForm = document.getElementById('order-form');
+        if (orderForm) orderForm.remove();
         const emptyText = document.createElement('p');
         emptyText.textContent = 'Giỏ hàng của bạn đang trống.';
-        cartSection.appendChild(emptyText);
+        cartItemsContainer.appendChild(emptyText);
         return;
     }
 
@@ -514,7 +520,7 @@ function displayCart() {
         row.appendChild(totalP);
         row.appendChild(removeBtn);
 
-        cartSection.appendChild(row);
+        cartItemsContainer.appendChild(row);
     });
 
     const summary = document.createElement('div');
@@ -534,7 +540,7 @@ function displayCart() {
 
     summary.appendChild(totalHeading);
     summary.appendChild(orderBtn);
-    cartSection.appendChild(summary);
+    cartItemsContainer.appendChild(summary);
 }
 
 
@@ -702,6 +708,8 @@ if (loginForm) {
 // =========================
 
 async function placeOrder() {
+    if (isOrdering) return;
+
     const phoneInput = document.getElementById('order-phone');
     const addressInput = document.getElementById('order-address');
     const orderMessage = document.getElementById('order-message');
@@ -727,6 +735,20 @@ async function placeOrder() {
         return;
     }
 
+    if (!currentOrderRequestId) {
+        currentOrderRequestId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `order-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        sessionStorage.setItem('pendingOrderRequestId', currentOrderRequestId);
+    }
+
+    isOrdering = true;
+    const submitBtn = document.querySelector('#order-form button');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang xử lý...';
+    }
+
     if (orderMessage) {
         orderMessage.textContent = 'Đang gửi đơn hàng...';
         orderMessage.style.color = 'var(--primary)';
@@ -741,6 +763,7 @@ async function placeOrder() {
             body: JSON.stringify({
                 phone: phone,
                 shipping_address: address,
+                request_id: currentOrderRequestId,
                 items: cart.map(item => ({
                     product_id: item.id,
                     quantity: item.quantity
@@ -750,6 +773,10 @@ async function placeOrder() {
 
         alert(`${data.message} Mã đơn hàng: #${data.order_id} - Tổng tiền: ${formatPrice(data.total_amount)}`);
         cart = [];
+        currentOrderRequestId = null;
+        sessionStorage.removeItem('pendingOrderRequestId');
+        const orderForm = document.getElementById('order-form');
+        if (orderForm) orderForm.remove();
         displayCart();
         await loadProducts();
     } catch (error) {
@@ -761,6 +788,12 @@ async function placeOrder() {
         if (error.status === 401) {
             currentUser = null;
             renderAccountMenu();
+        }
+    } finally {
+        isOrdering = false;
+        if (submitBtn && submitBtn.isConnected) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Xác nhận đặt hàng';
         }
     }
 }
@@ -812,14 +845,14 @@ async function updateAccountMenu() {
 
 async function logout() {
     try {
-        await fetchJson('/api/logout', { method: 'POST' });
+        const data = await fetchJson('/api/logout', { method: 'POST' });
+        currentUser = null;
+        renderAccountMenu();
+        alert(data.message || 'Đã đăng xuất tài khoản.');
     } catch (error) {
         console.error('Lỗi đăng xuất:', error);
+        alert(error.message || 'Đăng xuất thất bại. Vui lòng thử lại.');
     }
-
-    currentUser = null;
-    alert('Đã đăng xuất tài khoản.');
-    renderAccountMenu();
 }
 
 

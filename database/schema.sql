@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS categories (
 -- Tao bang san pham
 CREATE TABLE IF NOT EXISTS products (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    product_code VARCHAR(30) NOT NULL UNIQUE,
     category_id INT,
     name VARCHAR(200) NOT NULL,
     description TEXT,
@@ -45,6 +46,18 @@ CREATE TABLE IF NOT EXISTS orders (
     status VARCHAR(50) DEFAULT 'Cho xac nhan',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Luu khoa idempotency de mot request dat hang chi tao mot don.
+CREATE TABLE IF NOT EXISTS order_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    request_id VARCHAR(100) NOT NULL,
+    order_id INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_order_request_user_key (user_id, request_id),
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (order_id) REFERENCES orders(id)
 );
 
 -- Tao bang chi tiet don hang

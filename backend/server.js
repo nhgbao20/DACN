@@ -1,4 +1,5 @@
 const path = require('path');
+const crypto = require('crypto');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const express = require('express');
@@ -134,11 +135,22 @@ app.post('/api/login', async (req, res) => {
 
         const userRecord = results[0];
         let isValid = false;
+        let needsPasswordUpgrade = false;
 
-        try {
-            isValid = await argon2.verify(userRecord.password, password);
-        } catch {
-            isValid = false;
+        // Tai khoan tao tu phien ban cu luu mat khau dang van ban thuong.
+        // Chi chap nhan dung dinh dang cu nay, sau do doi ngay sang Argon2id.
+        if (String(userRecord.password).startsWith('$argon2')) {
+            try {
+                isValid = await argon2.verify(userRecord.password, password);
+            } catch {
+                isValid = false;
+            }
+        } else {
+            const storedLegacyPassword = Buffer.from(String(userRecord.password));
+            const suppliedPassword = Buffer.from(password);
+            isValid = storedLegacyPassword.length === suppliedPassword.length &&
+                crypto.timingSafeEqual(storedLegacyPassword, suppliedPassword);
+            needsPasswordUpgrade = isValid;
         }
 
         if (!isValid) {
@@ -146,6 +158,16 @@ app.post('/api/login', async (req, res) => {
                 success: false,
                 message: 'Email hoặc mật khẩu không đúng.'
             });
+        }
+
+        if (needsPasswordUpgrade) {
+            const upgradedHash = await argon2.hash(password, {
+                type: argon2.argon2id
+            });
+            await db.query(
+                'UPDATE users SET password = ? WHERE id = ?',
+                [upgradedHash, userRecord.id]
+            );
         }
 
         const sessionUser = {
@@ -227,9 +249,11 @@ app.post('/api/orders', async (req, res) => {
     const userId = req.session.user.id;
     const phone = String(req.body.phone || '').trim();
     const shippingAddress = String(req.body.shipping_address || '').trim();
+    const requestId = String(req.body.request_id || '').trim();
     const rawItems = Array.isArray(req.body.items) ? req.body.items : req.body.cart;
 
-    if (!phone || !shippingAddress || !Array.isArray(rawItems) || rawItems.length === 0) {
+    if (!phone || !shippingAddress || !requestId || requestId.length > 100 ||
+        !Array.isArray(rawItems) || rawItems.length === 0) {
         return res.status(400).json({
             success: false,
             message: 'Thông tin đặt hàng chưa đầy đủ.'
@@ -258,6 +282,12 @@ app.post('/api/orders', async (req, res) => {
     try {
         conn = await db.getConnection();
         await conn.beginTransaction();
+
+        // Mỗi lần đặt hàng có một request_id; UNIQUE ngăn cùng một yêu cầu tạo hai đơn.
+        await conn.query(
+            'INSERT INTO order_requests (user_id, request_id) VALUES (?, ?)',
+            [userId, requestId]
+        );
 
         // Khóa các dòng sản phẩm (FOR UPDATE) để tránh âm kho khi có nhiều đơn mua cùng lúc
         const [dbProducts] = await conn.query(
@@ -301,6 +331,11 @@ app.post('/api/orders', async (req, res) => {
         );
 
         const orderId = orderResult.insertId;
+        await conn.query(
+            'UPDATE order_requests SET order_id = ? WHERE user_id = ? AND request_id = ?',
+            [orderId, userId, requestId]
+        );
+
         const rowsToInsert = orderItemValues.map(([productId, qty, unitPrice]) => [
             orderId,
             productId,
@@ -346,6 +381,30 @@ app.post('/api/orders', async (req, res) => {
                 console.error('Lỗi rollback:', rollbackErr.message);
             }
         }
+        // Nếu client gửi lại cùng request_id (ví dụ lần trước server đã commit
+        // nhưng phản hồi bị mất), trả lại đơn cũ thay vì tạo thêm đơn mới.
+        if (err.code === 'ER_DUP_ENTRY' && requestId) {
+            try {
+                const [existing] = await db.query(
+                    `SELECT r.order_id, o.total_amount
+                     FROM order_requests r
+                     JOIN orders o ON o.id = r.order_id
+                     WHERE r.user_id = ? AND r.request_id = ? LIMIT 1`,
+                    [userId, requestId]
+                );
+                if (existing.length) {
+                    return res.json({
+                        success: true,
+                        message: 'Đơn hàng này đã được ghi nhận trước đó.',
+                        order_id: existing[0].order_id,
+                        total_amount: Number(existing[0].total_amount)
+                    });
+                }
+            } catch (lookupErr) {
+                console.error('Lỗi kiểm tra yêu cầu đặt hàng cũ:', lookupErr.message);
+            }
+        }
+
         console.error('Lỗi tạo đơn hàng:', err.message);
         res.status(500).json({
             success: false,
