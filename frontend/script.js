@@ -830,7 +830,7 @@ function renderAccountMenu() {
 
 async function updateAccountMenu() {
     try {
-        const data = await fetchJson('/api/me');
+        const data = await fetchJson('/api/me', { cache: 'no-store' });
         currentUser = data.user;
     } catch {
         currentUser = null;
@@ -863,3 +863,8 @@ async function logout() {
 updateAccountMenu();
 displayCart();
 loadProducts();
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        updateAccountMenu();
+    }
+});

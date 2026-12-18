@@ -26,33 +26,34 @@
     </nav>
 
     <main>
-    <section id="products">
-        <h2>Danh sách sản phẩm</h2>
+        <section id="products">
+            <h2>Danh sách sản phẩm</h2>
 
-        <div class="toolbar">
-            <div class="search-box">
-                <input type="text" id="search-input" placeholder="🔍 Tìm kiếm sản phẩm...">
-                <button type="button" id="clear-search" class="clear-search" aria-label="Xóa từ khóa">&times;</button>
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="🔍 Tìm kiếm sản phẩm...">
+                    <button type="button" id="clear-search" class="clear-search"
+                        aria-label="Xóa từ khóa">&times;</button>
+                </div>
+                <select id="category-filter">
+                    <option value="all">Tất cả sản phẩm</option>
+                    <option value="1">Chuột</option>
+                    <option value="2">Bàn phím</option>
+                    <option value="3">Tai nghe</option>
+                    <option value="4">USB</option>
+                </select>
             </div>
-            <select id="category-filter">
-                <option value="all">Tất cả sản phẩm</option>
-                <option value="1">Chuột</option>
-                <option value="2">Bàn phím</option>
-                <option value="3">Tai nghe</option>
-                <option value="4">USB</option>
-            </select>
-        </div>
 
-        <div id="product-list"></div>
-        <div id="product-detail"></div>
-    </section>
+            <div id="product-list"></div>
+            <div id="product-detail"></div>
+        </section>
 
-    <section id="cart">
-        <div id="cart-items">
-            <h2>Giỏ hàng</h2>
-            <p>Giỏ hàng của bạn đang trống.</p>
-        </div>
-    </section>
+        <section id="cart">
+            <div id="cart-items">
+                <h2>Giỏ hàng</h2>
+                <p>Giỏ hàng của bạn đang trống.</p>
+            </div>
+        </section>
 
     </main>
 

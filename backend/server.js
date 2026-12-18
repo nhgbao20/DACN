@@ -381,8 +381,7 @@ app.post('/api/orders', async (req, res) => {
                 console.error('Lỗi rollback:', rollbackErr.message);
             }
         }
-        // Nếu client gửi lại cùng request_id (ví dụ lần trước server đã commit
-        // nhưng phản hồi bị mất), trả lại đơn cũ thay vì tạo thêm đơn mới.
+        // Nếu client gửi lại cùng request_id trả lại đơn cũ thay vì tạo thêm đơn mới.
         if (err.code === 'ER_DUP_ENTRY' && requestId) {
             try {
                 const [existing] = await db.query(
